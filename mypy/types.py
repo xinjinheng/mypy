@@ -590,12 +590,13 @@ class TypeVarId:
 
 
 class TypeVarLikeType(ProperType):
-    __slots__ = ("name", "fullname", "id", "upper_bound", "default")
+    __slots__ = ("name", "fullname", "id", "upper_bound", "lower_bound", "default")
 
     name: str  # Name (may be qualified)
     fullname: str  # Fully qualified name
     id: TypeVarId
     upper_bound: Type
+    lower_bound: Type
     default: Type
 
     def __init__(
@@ -607,12 +608,14 @@ class TypeVarLikeType(ProperType):
         default: Type,
         line: int = -1,
         column: int = -1,
+        lower_bound: Type | None = None,
     ) -> None:
         super().__init__(line, column)
         self.name = name
         self.fullname = fullname
         self.id = id
         self.upper_bound = upper_bound
+        self.lower_bound = lower_bound or AnyType(TypeOfAny.from_omitted_generics)
         self.default = default
 
     def serialize(self) -> JsonDict:
@@ -659,17 +662,18 @@ class TypeVarType(TypeVarLikeType):
         variance: int = INVARIANT,
         line: int = -1,
         column: int = -1,
+        lower_bound: Type | None = None,
     ) -> None:
-        super().__init__(name, fullname, id, upper_bound, default, line, column)
+        super().__init__(name, fullname, id, upper_bound, default, line, column, lower_bound)
         assert values is not None, "No restrictions must be represented by empty list"
         self.values = values
         self.variance = variance
 
     def copy_modified(
         self,
-        *,
-        values: Bogus[list[Type]] = _dummy,
+        *, values: Bogus[list[Type]] = _dummy,
         upper_bound: Bogus[Type] = _dummy,
+        lower_bound: Bogus[Type] = _dummy,
         default: Bogus[Type] = _dummy,
         id: Bogus[TypeVarId] = _dummy,
         line: int = _dummy_int,
@@ -682,6 +686,7 @@ class TypeVarType(TypeVarLikeType):
             id=self.id if id is _dummy else id,
             values=self.values if values is _dummy else values,
             upper_bound=self.upper_bound if upper_bound is _dummy else upper_bound,
+            lower_bound=self.lower_bound if lower_bound is _dummy else lower_bound,
             default=self.default if default is _dummy else default,
             variance=self.variance,
             line=self.line if line == _dummy_int else line,
