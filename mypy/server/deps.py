@@ -329,6 +329,13 @@ class DependencyVisitor(TraverserVisitor):
             self.add_type_dependencies(info.typeddict_type, target=make_trigger(target))
         if info.declared_metaclass:
             self.add_type_dependencies(info.declared_metaclass, target=make_trigger(target))
+        # Process type variables with their bounds
+        for tv in info.type_vars:
+            # Add dependencies for upper bound
+            self.add_type_dependencies(tv.upper_bound, target=target)
+            # Add dependencies for lower bound if it exists
+            if hasattr(tv, 'lower_bound'):
+                self.add_type_dependencies(tv.lower_bound, target=target)
         if info.is_protocol:
             for base_info in info.mro[:-1]:
                 # We add dependencies from whole MRO to cover explicit subprotocols.

@@ -2867,13 +2867,16 @@ class TypeVarLikeExpr(SymbolNode, Expression):
     Note that they are constructed by the semantic analyzer.
     """
 
-    __slots__ = ("_name", "_fullname", "upper_bound", "default", "variance", "is_new_style")
+    __slots__ = ("_name", "_fullname", "upper_bound", "lower_bound", "default", "variance", "is_new_style")
 
     _name: str
     _fullname: str
     # Upper bound: only subtypes of upper_bound are valid as values. By default
     # this is 'object', meaning no restriction.
     upper_bound: mypy.types.Type
+    # Lower bound: only supertypes of lower_bound are valid as values. By default
+    # this is 'Any', meaning no restriction.
+    lower_bound: mypy.types.Type
     # Default: used to resolve the TypeVar if the default is not explicitly given.
     # By default this is 'AnyType(TypeOfAny.from_omitted_generics)'. See PEP 696.
     default: mypy.types.Type
@@ -2892,11 +2895,13 @@ class TypeVarLikeExpr(SymbolNode, Expression):
         variance: int = INVARIANT,
         is_new_style: bool = False,
         line: int = -1,
+        lower_bound: mypy.types.Type | None = None,
     ) -> None:
         super().__init__(line=line)
         self._name = name
         self._fullname = fullname
         self.upper_bound = upper_bound
+        self.lower_bound = lower_bound or mypy.types.AnyType(mypy.types.TypeOfAny.from_omitted_generics)
         self.default = default
         self.variance = variance
         self.is_new_style = is_new_style
@@ -2945,8 +2950,9 @@ class TypeVarExpr(TypeVarLikeExpr):
         variance: int = INVARIANT,
         is_new_style: bool = False,
         line: int = -1,
+        lower_bound: mypy.types.Type | None = None,
     ) -> None:
-        super().__init__(name, fullname, upper_bound, default, variance, is_new_style, line=line)
+        super().__init__(name, fullname, upper_bound, default, variance, is_new_style, line=line, lower_bound=lower_bound)
         self.values = values
 
     def accept(self, visitor: ExpressionVisitor[T]) -> T:

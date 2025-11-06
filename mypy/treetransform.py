@@ -653,6 +653,7 @@ class TransformVisitor(NodeVisitor[Node]):
             self.type(node.upper_bound),
             self.type(node.default),
             variance=node.variance,
+            lower_bound=self.type(node.lower_bound),
         )
 
     def visit_paramspec_expr(self, node: ParamSpecExpr) -> ParamSpecExpr:
