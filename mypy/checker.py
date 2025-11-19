@@ -1509,6 +1509,16 @@ class TypeChecker(NodeVisitor[None], TypeCheckerSharedApi):
                         or not isinstance(defn, FuncDef)
                         or defn.has_self_attr_def
                     ):
+                        # Run symbolic execution before checking the body
+                        try:
+                            from mypy.symbolic_execution import run_symbolic_execution
+                            run_symbolic_execution(self.binder, item.body, self)
+                        except ImportError:
+                            # Symbolic execution feature not available
+                            pass
+                        except Exception as e:
+                            # Handle any other errors gracefully
+                            pass
                         self.accept(item.body)
                 unreachable = self.binder.is_unreachable()
                 if new_frame is not None:
