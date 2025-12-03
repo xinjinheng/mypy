@@ -198,6 +198,11 @@ class Options:
         # Warn about unused '[mypy-<pattern>]'  or '[[tool.mypy.overrides]]' config sections
         self.warn_unused_configs = False
 
+        # Auto-stub generation options
+        self.auto_stub = False
+        self.stub_cache_expire = 7  # days
+        self.stub_cache_dir: str | None = None
+
         # Files in which to ignore all non-fatal errors
         self.ignore_errors = False
 

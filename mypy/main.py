@@ -59,6 +59,8 @@ def stat_proxy(path: str) -> os.stat_result:
         return st
 
 
+from mypy.stub_cache import StubCache
+
 def main(
     *,
     args: list[str] | None = None,
@@ -86,6 +88,25 @@ def main(
         stdout.reconfigure(errors="backslashreplace")
 
     fscache = FileSystemCache()
+    # Parse arguments first to check for --clear-stub-cache
+    # We need to do this before process_options because process_options requires targets
+    parser, _, _ = define_options("mypy", HEADER, stdout, stderr)
+    dummy_options = argparse.Namespace()
+    dummy_special_opts = argparse.Namespace()
+    try:
+        parser.parse_args(args, SplitNamespace(dummy_options, dummy_special_opts, "special-opts:"))
+    except SystemExit:
+        # If parsing fails, let process_options handle it later
+        pass
+    
+    # Handle --clear-stub-cache command
+    if hasattr(dummy_special_opts, 'clear_stub_cache') and dummy_special_opts.clear_stub_cache:
+        from mypy.stub_cache import StubCache
+        cache = StubCache()
+        cache.clear_all()
+        print("Stub cache cleared successfully.", file=stdout)
+        return
+    
     sources, options = process_options(args, stdout=stdout, stderr=stderr, fscache=fscache)
     if clean_exit:
         options.fast_exit = False
@@ -648,6 +669,31 @@ def define_options(
         action="store_true",
         dest="special-opts:no_executable",
         help="Do not search for installed PEP 561 compliant packages",
+    )
+
+    # Auto-stub generation options
+    auto_stub_group = parser.add_argument_group(
+        title="Auto-stub generation",
+        description="Automatically generate and cache type stubs for third-party libraries without type annotations.",
+    )
+    add_invertible_flag(
+        "--auto-stub",
+        default=False,
+        help="Enable automatic stub generation and caching for untyped third-party libraries",
+        group=auto_stub_group,
+    )
+    auto_stub_group.add_argument(
+        "--stub-cache-expire",
+        type=int,
+        default=7,
+        metavar="DAYS",
+        help="Number of days to keep cached stubs before they expire (default: 7)",
+    )
+    auto_stub_group.add_argument(
+        "--clear-stub-cache",
+        action="store_true",
+        dest="special-opts:clear_stub_cache",
+        help="Clear all cached stubs and exit",
     )
     imports_group.add_argument(
         "--no-silence-site-packages",
