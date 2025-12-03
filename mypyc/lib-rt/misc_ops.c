@@ -234,16 +234,20 @@ PyObject *CPyType_FromTemplate(PyObject *template,
         // avoid segfaults on deallocation.
         Py_ssize_t size = strlen(template_->tp_doc) + 1;
         char *doc = (char *)PyMem_Malloc(size);
-        if (!doc)
+        if (!doc) {
+            PyErr_NoMemory();
             goto error;
+        }
         memcpy(doc, template_->tp_doc, size);
         template_->tp_doc = doc;
     }
 
     // Allocate the type and then copy the main stuff in.
     t = (PyHeapTypeObject*)PyType_GenericAlloc(&PyType_Type, 0);
-    if (!t)
+    if (!t) {
+        PyErr_NoMemory();
         goto error;
+    }
     memcpy((char *)t + sizeof(PyVarObject),
            (char *)template_ + sizeof(PyVarObject),
            sizeof(PyTypeObject) - sizeof(PyVarObject));

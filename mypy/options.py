@@ -394,6 +394,10 @@ class Options:
         # Install missing stub packages in non-interactive mode (don't prompt for
         # confirmation, and don't show any errors)
         self.non_interactive = False
+        # Enable auto-stub generation for third-party libraries
+        self.auto_stub = False
+        # Stub cache expiration time in seconds
+        self.stub_cache_expire = 86400 * 7  # Default to 7 days
         # When we encounter errors that may cause many additional errors,
         # skip most errors after this many messages have been reported.
         # -1 means unlimited.

@@ -1176,6 +1176,18 @@ def define_options(
     misc_group = parser.add_argument_group(title="Miscellaneous")
     misc_group.add_argument("--quickstart-file", help=argparse.SUPPRESS)
     misc_group.add_argument(
+        "--auto-stub",
+        action="store_true",
+        help="Enable automatic stub generation for third-party libraries with missing type annotations",
+    )
+    misc_group.add_argument(
+        "--stub-cache-expire",
+        type=int,
+        default=604800,
+        metavar="SECONDS",
+        help="Set stub cache expiration time in seconds (default: 604800 seconds = 7 days)",
+    )
+    misc_group.add_argument(
         "--junit-xml",
         metavar="JUNIT_XML_OUTPUT_FILE",
         help="Write a JUnit XML test result document with type checking results to the given file",

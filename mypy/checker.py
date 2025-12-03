@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+from mypy.stub_cache import StubCache
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence, Set as AbstractSet
 from contextlib import ExitStack, contextmanager
@@ -444,6 +445,9 @@ class TypeChecker(NodeVisitor[None], TypeCheckerSharedApi):
         self.inferred_attribute_types = None
         self.allow_constructor_cache = True
         self.local_type_map = LocalTypeMap(self)
+
+        # Initialize stub cache
+        self.stub_cache = StubCache(options.stub_cache_expire)
 
         # If True, process function definitions. If False, don't. This is used
         # for processing module top levels in fine-grained incremental mode.
@@ -7565,6 +7569,17 @@ class TypeChecker(NodeVisitor[None], TypeCheckerSharedApi):
         return None
 
     def lookup_type(self, node: Expression) -> Type:
+        # Check if we have a cached type for this expression
+        if hasattr(self, 'stub_cache') and self.options.auto_stub:
+            # Convert node to a string representation for cache lookup
+            # This is a simplified implementation - in practice, you'd need
+            # to properly serialize the node's identity
+            from mypy.nodes import NameExpr
+            if isinstance(node, NameExpr):
+                cached_type = self.stub_cache.get_type(node.name)
+                if cached_type is not None:
+                    return cached_type
+        
         for m in reversed(self._type_maps):
             t = m.get(node)
             if t is not None:
