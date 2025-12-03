@@ -96,9 +96,17 @@ Buffer_init_internal(BufferObject *self, PyObject *source) {
         // This returns a pointer to internal bytes data, so make our own copy.
         char *buf = PyBytes_AsString(source);
         self->buf = PyMem_Malloc(self->size);
+        if (!self->buf) {
+            PyErr_NoMemory();
+            return -1;
+        }
         memcpy(self->buf, buf, self->end);
     } else {
         self->buf = PyMem_Malloc(START_SIZE);
+        if (!self->buf) {
+            PyErr_NoMemory();
+            return -1;
+        }
         self->size = START_SIZE;
     }
     return 0;
