@@ -7613,6 +7613,53 @@ class TypeChecker(NodeVisitor[None], TypeCheckerSharedApi):
             last = parts[-1]
             if last in n.names:
                 return n.names[last]
+            
+            # Try to find type in stub cache if auto-stub is enabled
+            if self.options.auto_stub:
+                from mypy.stub_cache import StubCache
+                
+                # Create cache instance
+                cache = StubCache(expire_days=self.options.stub_cache_expire)
+                
+                # Extract module name and function name
+                module_name = ".".join(parts[:-1])
+                function_name = parts[-1]
+                
+                # Lookup signature in cache
+                signature = cache.get_signature(module_name, function_name)
+                if signature:
+                    from mypy.nodes import FuncDef, SymbolTableNode, GDEF, Var, Argument, VarDef, MypyFile
+                    from mypy.types import FunctionType, TypeVar, AnyType, Type, UnboundType
+                    from mypy import nodes
+                    from mypy.build import BuildSource
+                    
+                    # Create a dummy function definition with the cached signature
+                    # Parse the signature into mypy Type objects
+                    func_def = FuncDef(function_name, [], None)
+                    
+                    # Parse return type
+                    if signature.return_type:
+                        return_type = UnboundType(signature.return_type)
+                    else:
+                        return_type = AnyType(TypeOfAny.from_omitted_generics)
+                    
+                    # Parse parameters
+                    arguments = []
+                    for param_name, param_type in signature.parameters.items():
+                        if param_type:
+                            arg_type = UnboundType(param_type)
+                        else:
+                            arg_type = AnyType(TypeOfAny.from_omitted_generics)
+                        var = Var(param_name, arg_type)
+                        arg = Argument(var, None, None, None, None)
+                        arguments.append(arg)
+                    
+                    # Create function type
+                    func_type = FunctionType(arguments, return_type, None, None, None)
+                    func_def.type = func_type
+                    
+                    return SymbolTableNode(GDEF, func_def)
+            
             elif len(parts) == 2 and parts[0] in ("builtins", "typing"):
                 fullname = ".".join(parts)
                 if fullname in SUGGESTED_TEST_FIXTURES:
