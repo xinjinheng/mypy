@@ -1573,6 +1573,19 @@ class ExpressionChecker(ExpressionVisitor[Type], ExpressionCheckerSharedApi):
                 on which the method is being called
         """
         callee = get_proper_type(callee)
+        
+        # Check stub cache for inferred types if auto-stub is enabled
+        if self.chk.options.auto_stub and callable_name:
+            from mypy.stub_cache import get_cache
+            from mypy.types import AnyType, CallableType, UnboundType
+            cache = get_cache()
+            module_name, _, symbol_name = callable_name.rpartition('.')
+            if module_name and symbol_name:
+                signature = cache.get(module_name, symbol_name)
+                if signature:
+                    # For now, return AnyType when we have a cached signature
+                    # In a real implementation, we would convert the signature to a proper CallableType
+                    return AnyType(TypeOfAny.special_form), AnyType(TypeOfAny.special_form)
 
         if isinstance(callee, CallableType):
             if callee.variables:

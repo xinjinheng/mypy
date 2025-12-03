@@ -7569,6 +7569,20 @@ class TypeChecker(NodeVisitor[None], TypeCheckerSharedApi):
             t = m.get(node)
             if t is not None:
                 return t
+        
+        # Check stub cache for inferred types if auto-stub is enabled
+        if self.options.auto_stub and hasattr(node, 'fullname'):
+            from mypy.stub_cache import get_cache
+            from mypy.types import AnyType
+            cache = get_cache()
+            module_name, _, symbol_name = node.fullname.rpartition('.')
+            if module_name and symbol_name:
+                signature = cache.get(module_name, symbol_name)
+                if signature:
+                    # For now, return AnyType when we have a cached signature
+                    # In a real implementation, we would convert the signature to a proper Type
+                    return AnyType(TypeOfAny.special_form)
+        
         raise KeyError(node)
 
     def store_types(self, d: dict[Expression, Type]) -> None:

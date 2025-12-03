@@ -1093,9 +1093,38 @@ def define_options(
         help="Skip cache internal consistency checks based on mtime",
     )
 
-    internals_group = parser.add_argument_group(
-        title="Advanced options", description="Debug and customize mypy internals."
+    auto_stub_group = parser.add_argument_group(
+        title="Auto stub generation",
+        description="Automatically generate and manage type stubs for third-party libraries.",
     )
+    add_invertible_flag(
+        "--auto-stub",
+        default=False,
+        help="Enable automatic stub generation for third-party libraries with missing type annotations",
+        group=auto_stub_group,
+    )
+    auto_stub_group.add_argument(
+        "--stub-cache-dir",
+        action="store",
+        metavar="DIR",
+        help="Store generated stub cache in the given folder (defaults to '~/.mypy/stub_cache')",
+    )
+    auto_stub_group.add_argument(
+        "--stub-cache-expire",
+        action="store",
+        metavar="HOURS",
+        type=int,
+        help="Set cache expiration time in hours (default: 72 hours)",
+    )
+    add_invertible_flag(
+        "--stub-cache-clear",
+        default=False,
+        help="Clear the stub cache before running type checking",
+        group=auto_stub_group,
+    )
+
+    internals_group = parser.add_argument_group(
+        title="Advanced options", description="Debug and customize mypy internals.")
     internals_group.add_argument("--pdb", action="store_true", help="Invoke pdb on fatal error")
     internals_group.add_argument(
         "--show-traceback", "--tb", action="store_true", help="Show traceback on fatal error"
@@ -1414,6 +1443,10 @@ def process_options(
     if environ_cache_dir.strip():
         options.cache_dir = environ_cache_dir
     options.cache_dir = os.path.expanduser(options.cache_dir)
+
+    # Process auto-stub options
+    if options.stub_cache_dir:
+        options.stub_cache_dir = os.path.expanduser(options.stub_cache_dir)
 
     # Parse command line for real, using a split namespace.
     special_opts = argparse.Namespace()
